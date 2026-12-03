@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Panel del dueño | Vape Shop</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;800&family=Unbounded:wght@500;800&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<style>
+:root{--ink:#0f0a24;--panel:#1a1238;--soft:#241a4a;--line:#33295e;--text:#f1edff;--mute:#a79fcf;--pink:#ff5c93;--mint:#7df0d2;--violet:#8b6bff;--display:'Unbounded',system-ui,sans-serif;--body:'Manrope',system-ui,sans-serif}
+*{box-sizing:border-box;margin:0}
+[hidden]{display:none!important}
+html{scroll-padding-top:72px;scroll-behavior:smooth}
+body{background:var(--ink);color:var(--text);font:400 16px/1.55 var(--body);min-height:100vh}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--mint);outline-offset:2px}
+.wrap{max-width:1100px;margin:0 auto;padding:0 20px}
+h2{font:800 clamp(22px,4vw,30px)/1.15 var(--display)}
+header{position:sticky;top:0;z-index:20;background:rgba(15,10,36,.85);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+header .wrap{display:flex;align-items:center;justify-content:space-between;height:60px}
+.logo{font:800 18px var(--display);text-decoration:none;color:var(--text)}
+.btn{display:inline-block;border:0;border-radius:999px;padding:11px 20px;font-weight:800;cursor:pointer;background:var(--pink);color:#1c0613;text-decoration:none}
+.btn.ghost{background:transparent;border:1px solid var(--line);color:var(--text)}
+.btn.sm{padding:7px 14px;font-size:14px}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.thumb{aspect-ratio:1;background:var(--soft);display:grid;place-items:center}
+.thumb img{width:100%;height:100%;object-fit:cover}
+.cat{color:var(--mute);font-size:13px}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:auto;padding-top:10px}
+.empty{color:var(--mute);padding:18px 0}
+dialog{background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:22px;padding:0;width:min(760px,94vw);max-height:92vh;overflow:auto;margin:auto}
+dialog::backdrop{background:rgba(8,5,20,.72);backdrop-filter:blur(4px)}
+.pad{padding:26px;display:grid;gap:14px}
+.x{position:absolute;top:10px;right:10px;z-index:2;width:36px;height:36px;border-radius:50%;border:1px solid var(--line);background:var(--ink);cursor:pointer}
+.adm{padding-top:36px;padding-bottom:60px}
+.bar{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:20px}
+.bar .row{margin:0;padding:0}
+#admMsg{color:var(--mute);margin:12px 0}
+.login,.f{display:grid;gap:12px}
+.login{max-width:360px}
+label{display:grid;gap:5px;font-size:14px;color:var(--mute)}
+input[type=text],input[type=email],input[type=password],input[type=number],textarea,.login input{background:var(--ink);border:1px solid var(--line);border-radius:12px;padding:10px 12px;color:var(--text);width:100%}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.chk{display:flex;align-items:center;gap:8px;flex-direction:row}
+.tablewrap{overflow-x:auto;border:1px solid var(--line);border-radius:16px}
+table{width:100%;border-collapse:collapse;min-width:680px}
+th,td{text-align:left;padding:10px 14px;border-bottom:1px solid var(--line);font-size:15px}
+th{color:var(--mute);font-weight:600}
+.mini{width:44px;height:44px;border-radius:10px;overflow:hidden;background:var(--soft);display:grid;place-items:center}
+.mini img{width:100%;height:100%;object-fit:cover}.mini svg{width:26px}
+.acc{display:flex;gap:6px}
+.msg{color:var(--pink);font-size:14px;min-height:20px}
+
+</style>
+</head>
+<body>
+<header><div class="wrap"><a class="logo" href="./">Vape Shop</a></div></header>
+<main id="admin" class="wrap adm">
+  <div class="bar"><h2>Panel del dueño</h2>
+    <div class="row" id="admActions" hidden><button class="btn sm" id="nuevo">Nuevo producto</button><a class="btn ghost sm" href="./">Ver tienda</a><button class="btn ghost sm" id="salir">Cerrar sesión</button></div></div>
+  <form id="login" class="login" hidden>
+    <label>Correo<input type="email" name="email" required autocomplete="username"></label>
+    <label>Contraseña<input type="password" name="password" required autocomplete="current-password"></label>
+    <button class="btn" type="submit">Entrar</button>
+  </form>
+  <p id="admMsg" role="status"></p>
+  <div class="tablewrap" id="tabla" hidden><table>
+    <thead><tr><th>Foto</th><th>Producto</th><th>Categoría</th><th>Precio</th><th>Stock</th><th>Estado</th><th>Acciones</th></tr></thead>
+    <tbody id="filas"></tbody></table></div>
+</main>
+
+
+<dialog id="form"><form class="pad f" id="prod">
+  <h2 id="formTit">Nuevo producto</h2>
+  <input type="hidden" name="pid"><input type="hidden" name="imagen_url">
+  <label>Nombre<input type="text" name="nombre" required maxlength="120"></label>
+  <label>Categoría<input type="text" name="categoria" list="cats" maxlength="60" placeholder="Desechables, Pods y kits, Líquidos…"><datalist id="cats"></datalist></label>
+  <div class="two"><label>Precio (Bs)<input type="number" name="precio" min="0" step="0.01" required></label><label>Stock<input type="number" name="stock" min="0" step="1" value="0" required></label></div>
+  <label>Descripción<textarea name="descripcion" rows="4"></textarea></label>
+  <label>Foto del producto<input type="file" name="archivo" accept="image/jpeg,image/png,image/webp,image/gif"><span id="fotoNota"></span></label>
+  <label class="chk"><input type="checkbox" name="activo" checked> Visible en la tienda</label>
+  <p class="msg" role="alert"></p>
+  <div class="row"><button class="btn" type="submit">Guardar</button><button class="btn ghost" type="button" data-cerrar>Cancelar</button></div>
+</form></dialog>
+
+
+<script>
+const SUPABASE_URL='https://pdfjfhqdckpesiyqfoyb.supabase.co';
+const SUPABASE_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InBkZmpmaHFkY2twZXNpeXFmb3liIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU1MTk3MTMsImV4cCI6MjExMTA5NTcxM30.VJKvQP21rKxqzFrnU1_gKb9r1pPZgc0jc483wTnDiPo';
+const WA='59176415820', BUCKET='vape-productos';
+const sb=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const bs=n=>'Bs '+Number(n).toLocaleString('es-BO',{maximumFractionDigits:2});
+const ls={get(k){try{return localStorage.getItem(k)}catch{return null}},set(k,v){try{localStorage.setItem(k,v)}catch{}}};
+const ICON='<svg viewBox="0 0 64 64" width="64" fill="none" stroke="#8b6bff" stroke-width="3" stroke-linecap="round"><rect x="23" y="4" width="18" height="56" rx="9"/><path d="M23 18h18M32 28v14"/></svg>';
+const img=p=>p.imagen_url?`<img src="${esc(p.imagen_url)}" alt="${esc(p.nombre)}" loading="lazy">`:ICON;
+let admProds=[];
+/* ---------- Panel del dueño ---------- */
+const admMsg=t=>{$('#admMsg').textContent=t};
+async function iniciarAdmin(){
+  const {data:{session}}=await sb.auth.getSession();
+  $('#login').hidden=!!session;$('#admActions').hidden=!session;$('#tabla').hidden=true;
+  if(!session){admMsg('Ingresa con el correo del dueño.');return}
+  const {data:adm}=await sb.from('vape_admins').select('email').maybeSingle();
+  $('#nuevo').hidden=!adm;
+  if(!adm){admMsg(`La cuenta ${session.user.email} no tiene permisos de dueño.`);return}
+  admMsg('');await listar();
+}
+async function listar(){
+  const {data,error}=await sb.from('vape_productos').select('*').order('creado_en',{ascending:false});
+  if(error){admMsg('No se pudieron cargar los productos: '+error.message);return}
+  admProds=data;$('#tabla').hidden=false;
+  $('#filas').innerHTML=data.length?data.map(p=>`<tr><td><div class="mini">${img(p)}</div></td><td>${esc(p.nombre)}</td><td>${esc(p.categoria||'')}</td><td>${bs(p.precio)}</td><td>${p.stock}</td><td>${p.activo?'Visible':'Oculto'}</td><td class="acc"><button class="btn ghost sm" data-edit="${p.id}">Editar</button><button class="btn ghost sm" data-borrar="${p.id}">Eliminar</button></td></tr>`).join(''):'<tr><td colspan="7" class="empty">Aún no hay productos. Usa «Nuevo producto» para crear el primero.</td></tr>';
+  $('#cats').innerHTML=[...new Set(data.map(p=>p.categoria).filter(Boolean))].map(c=>`<option value="${esc(c)}">`).join('');
+}
+function abrirForm(p){
+  const f=$('#prod');f.reset();f.querySelector('.msg').textContent='';
+  $('#formTit').textContent=p?'Editar producto':'Nuevo producto';
+  f.pid.value=p?.id||'';f.imagen_url.value=p?.imagen_url||'';f.nombre.value=p?.nombre||'';f.categoria.value=p?.categoria||'';
+  f.precio.value=p?.precio??'';f.stock.value=p?.stock??0;f.descripcion.value=p?.descripcion||'';f.activo.checked=p?.activo??true;
+  $('#fotoNota').textContent=p?.imagen_url?'Ya tiene foto. Elige otra solo si quieres cambiarla.':'JPG, PNG o WebP, hasta 5 MB.';
+  $('#form').showModal();
+}
+async function borrarImg(url){
+  try{const i=url.indexOf('/'+BUCKET+'/');if(i>-1)await sb.storage.from(BUCKET).remove([decodeURIComponent(url.slice(i+BUCKET.length+2))])}catch{}
+}
+async function guardarProd(e){
+  e.preventDefault();
+  const f=e.target,btn=f.querySelector('[type=submit]'),msg=f.querySelector('.msg');
+  btn.disabled=true;msg.textContent='';
+  try{
+    let url=f.imagen_url.value||null;const file=f.archivo.files[0];
+    if(file){
+      if(file.size>5*1024*1024)throw new Error('La foto pesa más de 5 MB.');
+      const ext=(file.name.split('.').pop()||'jpg').toLowerCase().replace(/[^a-z0-9]/g,'');
+      const path=`${crypto.randomUUID()}.${ext}`;
+      const up=await sb.storage.from(BUCKET).upload(path,file,{contentType:file.type});
+      if(up.error)throw up.error;
+      const old=url;url=sb.storage.from(BUCKET).getPublicUrl(path).data.publicUrl;
+      if(old)borrarImg(old);
+    }
+    const row={nombre:f.nombre.value.trim(),categoria:f.categoria.value.trim()||null,precio:+f.precio.value,stock:parseInt(f.stock.value,10)||0,descripcion:f.descripcion.value.trim()||null,activo:f.activo.checked,imagen_url:url};
+    const {error}=f.pid.value?await sb.from('vape_productos').update(row).eq('id',f.pid.value):await sb.from('vape_productos').insert(row);
+    if(error)throw error;
+    $('#form').close();await listar();
+  }catch(err){msg.textContent='No se pudo guardar: '+err.message}
+  btn.disabled=false;
+}
+
+document.addEventListener('click',async e=>{
+  const t=e.target,d=k=>t.closest(`[data-${k}]`)?.dataset[k];
+  if(d('edit'))abrirForm(admProds.find(p=>p.id===d('edit')));
+  else if(d('borrar')){
+    const p=admProds.find(x=>x.id===d('borrar'));
+    if(p&&confirm(`¿Eliminar «${p.nombre}»? Esta acción no se puede deshacer.`)){
+      const {error}=await sb.from('vape_productos').delete().eq('id',p.id);
+      if(error)admMsg('No se pudo eliminar: '+error.message);else{if(p.imagen_url)borrarImg(p.imagen_url);await listar();admMsg('Producto eliminado.')}
+    }
+  }
+  else if(t.closest('[data-cerrar]'))t.closest('dialog').close();
+  else if(t.tagName==='DIALOG')t.close();
+});
+$('#nuevo').onclick=()=>abrirForm(null);
+$('#prod').onsubmit=guardarProd;
+$('#salir').onclick=async()=>{await sb.auth.signOut();iniciarAdmin()};
+$('#login').onsubmit=async e=>{
+  e.preventDefault();const f=e.target;admMsg('Ingresando…');
+  const {error}=await sb.auth.signInWithPassword({email:f.email.value.trim(),password:f.password.value});
+  if(error){admMsg('Correo o contraseña incorrectos.');return}
+  f.reset();iniciarAdmin();
+};
+iniciarAdmin();
+</script>
+</body>
+</html>
